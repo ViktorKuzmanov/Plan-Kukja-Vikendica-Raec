@@ -67,12 +67,24 @@ export const SITE = {
       type: 'garden', // vegetable garden west of the house (marked on the top view)
       name: { mk: 'Бавча', en: 'Vegetable garden' },
       status: 'built',
-      position: [-6.9, -2.2],
+      position: [-6.8, -2.3],
       rotation: 12.5,
       length: 22,
       width: 14,
       rows: 5,
       crops: ['tomato', 'cucumber', 'bean', 'tomato', 'cabbage'],
+    },
+    {
+      id: 'vineyard',
+      type: 'vineyard', // young vines, area marked on the drone photo
+      name: { mk: 'Лозје', en: 'Vineyard' },
+      status: 'built',
+      position: [-1.3, 12.9],
+      rotation: 10,
+      length: 28,
+      width: 13,
+      rows: 7,
+      spacing: 1.2, // metres between vines in a row
     },
     {
       id: 'pool',

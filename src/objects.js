@@ -133,7 +133,36 @@ function buildGarden({ length = 12, width = 7, rows = 5, crops = ['tomato', 'cuc
   return g;
 }
 
+// Vineyard of young vines: { length, width, rows, spacing }
+// Rows run along the length; each vine has a stake, and each row a drip pipe.
+function buildVineyard({ length = 36, width = 18, rows = 7, spacing = 1.2 }) {
+  const g = new THREE.Group();
+  const stakeMat = mat(0xb08a5a);
+  const pipe = mat(0x111111, { roughness: 0.5 });
+  const leafCols = [0x6f8f3a, 0x8a9a3c, 0x9c8a3a, 0x5f7f34];
+  const gap = width / rows;
+  for (let i = 0; i < rows; i++) {
+    const z = -width / 2 + gap * (i + 0.5);
+    const ridge = box(length, 0.1, 0.7, mat(0x8a6a48), 0, 0.05, z);
+    ridge.castShadow = false;
+    g.add(ridge);
+    g.add(box(length, 0.03, 0.03, pipe, 0, 0.12, z + 0.15));
+    for (let x = -length / 2 + 0.6; x <= length / 2 - 0.6; x += spacing) {
+      g.add(box(0.025, 0.9, 0.025, stakeMat, x, 0.45, z));
+      const v = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + rnd() * 0.08, 0),
+        new THREE.MeshStandardMaterial({ color: leafCols[Math.floor(rnd() * leafCols.length)], roughness: 1, flatShading: true }));
+      v.position.set(x + 0.05, 0.35 + rnd() * 0.15, z);
+      v.scale.y = 1.3;
+      v.castShadow = true;
+      g.add(v);
+    }
+  }
+  g.userData.labelHeight = 2;
+  return g;
+}
+
 export const BUILDERS = {
+  vineyard: buildVineyard,
   garden: buildGarden,
   house: buildHouse,
   shed: buildShed,

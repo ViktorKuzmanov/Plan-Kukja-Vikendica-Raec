@@ -52,6 +52,8 @@ Available types:
 | `area` | flat surface (road, paving, lawn): `length`, `width`, `color` |
 | `box` | simple block for any building: `size: [w, h, d]`, `color` |
 | `tree` | `height` |
+| `garden` | vegetable garden: `length`, `width`, `rows`, `crops` (tomato, cucumber, bean, pepper, cabbage) |
+| `vineyard` | young vines: `length`, `width`, `rows`, `spacing` |
 | `gate` | `width`, `height` |
 | `house`, `shed` | the existing buildings (edit `src/house.js` to change them) |
 
