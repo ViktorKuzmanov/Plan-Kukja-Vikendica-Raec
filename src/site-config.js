@@ -63,6 +63,18 @@ export const SITE = {
       height: 1.8,
     },
     {
+      id: 'garden',
+      type: 'garden', // vegetable garden in front of the house, beside the gravel path
+      name: { mk: 'Бавча', en: 'Vegetable garden' },
+      status: 'built',
+      position: [26.5, -14.5],
+      rotation: 107.5,
+      length: 12,
+      width: 7,
+      rows: 5,
+      crops: ['tomato', 'cucumber', 'bean', 'tomato', 'cabbage'],
+    },
+    {
       id: 'pool',
       type: 'pool',
       name: { mk: 'Базен', en: 'Pool' },

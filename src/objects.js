@@ -80,7 +80,61 @@ function buildTree({ height = 5 }) {
   return g;
 }
 
+
+// Vegetable garden: { length, width, rows, crops: ['tomato','cucumber','bean',...] }
+// Rows run along the length. A flower border runs along the front (+z) edge.
+function buildGarden({ length = 12, width = 7, rows = 5, crops = ['tomato', 'cucumber', 'bean', 'pepper', 'cabbage'] }) {
+  const g = new THREE.Group();
+  const soil = box(length, 0.06, width, mat(0x7a5236), 0, 0.03, 0);
+  soil.castShadow = false;
+  g.add(soil);
+  const leaf = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true });
+  const stakeMat = mat(0xb08a5a);
+  const pipe = mat(0x111111, { roughness: 0.5 });
+  const sphere = (r, m, x, y, z, sy = 1) => {
+    const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m);
+    o.position.set(x, y, z); o.scale.y = sy; o.castShadow = true; return o;
+  };
+  const usable = width - 1.6; // leave room for the flower border
+  for (let i = 0; i < rows; i++) {
+    const z = -width / 2 + 0.6 + (usable * (i + 0.5)) / rows;
+    const crop = crops[i % crops.length];
+    // raised bed + drip pipe
+    g.add(box(length - 0.8, 0.12, 0.6, mat(0x6a4630), 0, 0.09, z));
+    g.add(box(length - 0.8, 0.03, 0.03, pipe, 0, 0.17, z + 0.2));
+    const step = crop === 'cabbage' ? 0.6 : crop === 'cucumber' ? 0.7 : 0.5;
+    for (let x = -length / 2 + 0.7; x <= length / 2 - 0.7; x += step) {
+      if (crop === 'tomato' || crop === 'bean') {
+        const h = crop === 'bean' ? 1.9 : 1.4;
+        g.add(box(0.03, h, 0.03, stakeMat, x, h / 2, z));
+        const c = leaf(crop === 'bean' ? 0x5f8a3a : 0x4c7a34);
+        for (let k = 0; k < 3; k++) g.add(sphere(0.18, c, x + (rnd() - 0.5) * 0.15, 0.35 + k * h * 0.28, z + (rnd() - 0.5) * 0.15, 1.3));
+        if (crop === 'tomato' && rnd() > 0.4) g.add(sphere(0.05, mat(0xd8322a, { roughness: 0.4 }), x + 0.12, 0.5 + rnd() * 0.4, z + 0.1));
+      } else if (crop === 'cabbage') {
+        g.add(sphere(0.28, leaf(0x6f9a7a), x, 0.32, z, 0.7));
+      } else if (crop === 'pepper') {
+        g.add(sphere(0.2, leaf(0x3f7030), x, 0.4, z, 1.1));
+      } else { // cucumber: low spreading leaves
+        g.add(sphere(0.3, leaf(0x55883a), x, 0.22, z, 0.45));
+        if (rnd() > 0.5) g.add(sphere(0.1, leaf(0xc9b04a), x + 0.2, 0.18, z + 0.15));
+      }
+    }
+  }
+  // flower border (chrysanthemums) on the path side
+  const fl = [0xe0602a, 0xf2c230, 0xc0305a, 0xe8902a];
+  const fz = width / 2 - 0.5;
+  for (let x = -length / 2 + 0.6; x <= length / 2 - 0.6; x += 1.1) {
+    g.add(sphere(0.3, leaf(0x3d6a2c), x, 0.25, fz, 0.8));
+    g.add(sphere(0.24, leaf(fl[Math.floor(rnd() * fl.length)]), x, 0.42, fz, 0.6));
+    if (rnd() > 0.5) g.add(box(0.03, 1.2, 0.03, stakeMat, x + 0.5, 0.6, fz - 0.3));
+  }
+  g.add(box(length - 0.6, 0.03, 0.03, pipe, 0, 0.1, fz + 0.4));
+  g.userData.labelHeight = 2.5;
+  return g;
+}
+
 export const BUILDERS = {
+  garden: buildGarden,
   house: buildHouse,
   shed: buildShed,
   pool: buildPool,

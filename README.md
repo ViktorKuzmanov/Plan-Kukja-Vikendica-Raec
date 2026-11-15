@@ -7,7 +7,7 @@ any browser, on a phone too, and can be shared as a link.
 ## Run it on your computer
 
 ```bash
-python3 -m http.server 5173
+python3 tools/serve.py
 ```
 
 Then open <http://localhost:5173>. (Opening `index.html` by double-click does
