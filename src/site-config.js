@@ -64,13 +64,13 @@ export const SITE = {
     },
     {
       id: 'garden',
-      type: 'garden', // vegetable garden in front of the house, beside the gravel path
+      type: 'garden', // vegetable garden west of the house (marked on the top view)
       name: { mk: 'Бавча', en: 'Vegetable garden' },
       status: 'built',
-      position: [26.5, -14.5],
-      rotation: 107.5,
-      length: 12,
-      width: 7,
+      position: [-4.9, -0.5],
+      rotation: 17.5, // parallel to the house (house is 107.5 = 17.5 + 90)
+      length: 22,
+      width: 14,
       rows: 5,
       crops: ['tomato', 'cucumber', 'bean', 'tomato', 'cabbage'],
     },
