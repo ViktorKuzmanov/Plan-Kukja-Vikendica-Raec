@@ -103,8 +103,8 @@ function opening(group, { x, z, rot = 0, w, h, sill, kind = 'window' }) {
 
 // ─────────────────────────────── HOUSE ──────────────────────────────────────
 export function buildHouse() {
-  const FLOOR = 0.3; // floor level above ground
-  const EAVE = 3.0; // top of walls
+  const FLOOR = 0.8; // floor level above ground (4 steps of 16 cm, from the photos)
+  const EAVE = 3.5; // top of walls (floor + 2.7 m)
   const RISE = 1.7; // main ridge above the eaves
   const p = RISE / 6; // roof slope (main roof is 12 m deep → 6 m each side)
   const O = 0.5; // roof overhang
@@ -124,8 +124,14 @@ export function buildHouse() {
 
   // terrace 6.0 × 3.5 m with steps
   inner.add(prism([[0, 9.5], [6, 9.5], [6, 13], [0, 13]], 0, FLOOR, mat(C.tile)));
-  for (let i = 0; i < 2; i++) {
-    inner.add(box(1.5, FLOOR - 0.1 * (i + 1), 0.3, mat(C.tile), 5.25, (FLOOR - 0.1 * (i + 1)) / 2, 13.15 + 0.3 * i));
+  // 4 steps down from the terrace at its front right corner (from the photos).
+  // Each step is a solid block down to the ground, flush with the one behind.
+  {
+    const steps = 4, rise = FLOOR / (steps + 1), stepD = 0.3, stepW = 2.2, stepX = 6 - stepW / 2;
+    for (let i = 0; i < steps; i++) {
+      const h = FLOOR - rise * (i + 1);
+      inner.add(box(stepW, h, stepD, mat(C.tile), stepX, h / 2, 13 + stepD * i + stepD / 2));
+    }
   }
   // timber posts and beams carrying the terrace roof
   const timber = mat(C.timber);
