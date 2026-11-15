@@ -90,3 +90,73 @@ export const BUILDERS = {
   box: buildBox,
   tree: buildTree,
 };
+
+// ── Detailed trees (used for the trees traced from the drone photo) ──────────
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// Bumpy blob of leaves: an icosahedron with its corners pushed in/out a bit.
+function leafBlob(radius, color) {
+  const geo = new THREE.IcosahedronGeometry(radius, 2);
+  const p = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + 0.18 * Math.sin(v.x * 3.1 + seed) * Math.cos(v.z * 2.7) + 0.08 * Math.sin(v.y * 5.3);
+    p.setXYZ(i, v.x * k, v.y * k * 0.85, v.z * k);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true }));
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+const bark = new THREE.MeshStandardMaterial({ color: 0x5a3f28, roughness: 1 });
+
+// Round fruit tree. r = crown radius in metres as seen from above.
+export function buildFruitTree(r = 1) {
+  const g = new THREE.Group();
+  const h = 1.2 + r * 1.6;           // total height
+  const trunkH = h * 0.38;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06 + r * 0.04, 0.1 + r * 0.06, trunkH, 7), bark);
+  trunk.position.y = trunkH / 2;
+  trunk.castShadow = true;
+  g.add(trunk);
+  const base = new THREE.Color().setHSL(0.24 + rnd() * 0.06, 0.45 + rnd() * 0.15, 0.27 + rnd() * 0.08);
+  const blobs = 4 + Math.floor(rnd() * 3);
+  for (let i = 0; i < blobs; i++) {
+    const a = (i / blobs) * Math.PI * 2 + rnd();
+    const d = i === 0 ? 0 : r * (0.35 + rnd() * 0.25);
+    const c = base.clone().offsetHSL(0, 0, (rnd() - 0.5) * 0.08);
+    const b = leafBlob(r * (i === 0 ? 0.75 : 0.5 + rnd() * 0.15), c);
+    b.position.set(Math.cos(a) * d, trunkH + r * 0.55 + (i === 0 ? r * 0.2 : rnd() * r * 0.4), Math.sin(a) * d);
+    b.rotation.y = rnd() * 6;
+    g.add(b);
+  }
+  g.rotation.y = rnd() * Math.PI * 2;
+  return g;
+}
+
+// Narrow conifer (cypress / thuja) like the ones planted along the fence.
+export function buildConifer(r = 0.6) {
+  const g = new THREE.Group();
+  const h = 1.4 + r * 0.8 + rnd() * 0.4; // about 2 m tall
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.4, 6), bark);
+  trunk.position.y = 0.2;
+  g.add(trunk);
+  const col = new THREE.Color().setHSL(0.36 + rnd() * 0.08, 0.3 + rnd() * 0.15, 0.24 + rnd() * 0.06);
+  const layers = 4;
+  for (let i = 0; i < layers; i++) {
+    const t = i / layers;
+    const rad = r * (1 - t * 0.7) * (0.95 + rnd() * 0.1);
+    const lh = (h / layers) * 1.6;
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(rad, lh, 9),
+      new THREE.MeshStandardMaterial({ color: col.clone().offsetHSL(0, 0, t * 0.05), roughness: 1, flatShading: true }));
+    cone.position.y = 0.3 + t * h * 0.78 + lh / 2;
+    cone.rotation.y = rnd() * 6;
+    cone.castShadow = cone.receiveShadow = true;
+    g.add(cone);
+  }
+  return g;
+}

@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { SITE } from './site-config.js';
-import { BUILDERS } from './objects.js';
+import { BUILDERS, buildFruitTree, buildConifer } from './objects.js';
+import { TREES } from './trees.js';
 import { TEXT } from './i18n.js';
 
 const STORE_LAYOUT = 'kukja-layout-v1';
@@ -88,6 +89,39 @@ const boundary = new THREE.LineLoop(
 );
 boundary.computeLineDistances();
 scene.add(boundary);
+
+// Trees traced from the drone photo, as real 3D trees.
+const trees = new THREE.Group();
+for (const [x, z, kind, r] of TREES) {
+  if (kind === 'conifer') continue; // replaced by the full evergreen ring below
+  const t = buildFruitTree(r);
+  t.position.set(x, 0, z);
+  trees.add(t);
+}
+
+// Evergreen ring: conifers all the way round the fence, no gaps
+// (only the entrance is left open). spacing in metres.
+{
+  const spacing = 1.4, inset = 0.9;
+  const pts = SITE.boundary;
+  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+  const cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  const gate = SITE.objects.find((o) => o.id === 'gate');
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(bx - ax, bz - az);
+    for (let d = 0; d < len; d += spacing) {
+      let x = ax + ((bx - ax) * d) / len, z = az + ((bz - az) * d) / len;
+      const k = inset / Math.hypot(cx - x, cz - z);
+      x += (cx - x) * k; z += (cz - z) * k;
+      if (gate && Math.hypot(x - gate.position[0], z - gate.position[1]) < (gate.width || 6) / 2 + 1) continue;
+      const t = buildConifer(0.55 + Math.random() * 0.15);
+      t.position.set(x, 0, z);
+      trees.add(t);
+    }
+  }
+}
+scene.add(trees);
 
 // ── objects from the config ──────────────────────────────────────────────────
 const saved = JSON.parse(store.get(STORE_LAYOUT) || '{}');
