@@ -19,6 +19,7 @@ body { font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ari
   border-bottom: 3px solid var(--accent);
 }
 .label.planned { border-bottom-color: var(--planned); }
+.label.sub { font-size: 12px; font-weight: 500; padding: 2px 6px; border-bottom-width: 2px; }
 .label small { font-weight: 500; color: var(--planned); margin-left: 6px; }
 
 #panel {

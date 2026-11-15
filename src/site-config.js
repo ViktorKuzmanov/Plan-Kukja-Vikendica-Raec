@@ -53,6 +53,18 @@ export const SITE = {
       rotation: 107.5,
     },
     {
+      id: 'kitchen',
+      type: 'summerKitchen', // geometry lives in src/kitchen.js
+      name: { mk: 'Летна кујна', en: 'Summer kitchen' },
+      status: 'planned',
+      position: [17.7, -22.1], // spot marked on the drone photo, right of the small object
+      rotation: 107.5,
+      depth: 4.6,
+      // Left → right as you stand in front of it (facing the house).
+      // Reorder / remove names to reorganise. Available: sink, table, fireplace, grill, oven
+      modules: ['sink', 'table', 'fireplace', 'grill', 'oven'],
+    },
+    {
       id: 'gate',
       type: 'gate',
       name: { mk: 'Влез', en: 'Entrance' },

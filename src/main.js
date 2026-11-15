@@ -139,6 +139,12 @@ for (const cfg of SITE.objects) {
   el.className = 'label' + (cfg.status === 'planned' ? ' planned' : '');
   labelsEl.appendChild(el);
   entry.label = el;
+  entry.subs = (group.userData.anchors || []).map((a) => {
+    const sub = document.createElement('div');
+    sub.className = 'label sub';
+    labelsEl.appendChild(sub);
+    return { ...a, el: sub };
+  });
   place(entry);
   scene.add(group);
   entries.push(entry);
@@ -162,6 +168,7 @@ function setLang(l) {
   document.querySelectorAll('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.lang === l));
   for (const e of entries) {
     e.label.textContent = e.cfg.name[l];
+    for (const sub of e.subs) sub.el.textContent = sub.name[l];
     if (e.cfg.status === 'planned') {
       const s = document.createElement('small');
       s.textContent = TEXT[l].plannedTag.toLowerCase();
@@ -191,7 +198,13 @@ function view(name, instant) {
   const south = [Math.sin(a), Math.cos(a)];
   const east = [Math.cos(a), -Math.sin(a)];
   const gate = byId('gate');
+  const k = byId('kitchen');
+  // stand in front of the kitchen (its front faces -x of its own frame), a little to one side
+  const ka = rad(k ? k.rot : 0);
+  const kFront = [-Math.cos(ka), Math.sin(ka)]; // direction the open front faces
+  const kRight = [Math.sin(ka), Math.cos(ka)];  // left→right as seen from the front
   const views = {
+    kitchen: k ? [[k.x + kFront[0] * 6 - kRight[0] * 2.5, 2.4, k.z + kFront[1] * 6 - kRight[1] * 2.5], [k.x, 1.3, k.z]] : [[0, 5, 0], [0, 0, 0]],
     overview: [[hx + 55, 48, hz - 38], [hx - 8, 0, hz + 6]],
     top: [[0, 135, 0.01], [0, 0, 0]],
     entrance: gate ? [[gate.x + 2.5, 4.5, gate.z - 6], [hx, 1.5, hz]] : [[hx + 30, 4, hz - 30], [hx, 1.5, hz]],
@@ -333,6 +346,7 @@ function resize() {
 addEventListener('resize', resize);
 
 const v = new THREE.Vector3();
+const up = new THREE.Vector3(0, 1, 0);
 function updateLabels() {
   const w = innerWidth, h = innerHeight;
   for (const e of entries) {
@@ -342,6 +356,18 @@ function updateLabels() {
     if (show) {
       e.label.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
       e.label.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+    }
+    // item labels (sink, oven, ...) appear only when you are close
+    for (const sub of e.subs) {
+      const wp = sub.local.clone().applyAxisAngle(up, rad(e.rot)).add(new THREE.Vector3(e.x, 0, e.z));
+      const near = camera.position.distanceTo(wp) < 16;
+      wp.project(camera);
+      const vis = near && e.group.visible && wp.z < 1 && wp.z > -1 && $('#t-labels').checked;
+      sub.el.style.display = vis ? '' : 'none';
+      if (vis) {
+        sub.el.style.left = `${(wp.x * 0.5 + 0.5) * w}px`;
+        sub.el.style.top = `${(-wp.y * 0.5 + 0.5) * h}px`;
+      }
     }
   }
 }

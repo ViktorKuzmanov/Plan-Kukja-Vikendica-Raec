@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { buildHouse, buildShed } from './house.js';
+import { buildSummerKitchen } from './kitchen.js';
 
 const mat = (color, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
@@ -166,6 +167,7 @@ export const BUILDERS = {
   garden: buildGarden,
   house: buildHouse,
   shed: buildShed,
+  summerKitchen: buildSummerKitchen,
   pool: buildPool,
   parking: buildParking,
   gate: buildGate,
