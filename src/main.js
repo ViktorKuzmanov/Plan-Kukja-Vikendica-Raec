@@ -162,7 +162,7 @@ function place(e) {
 const byId = (id) => entries.find((e) => e.cfg.id === id);
 
 // ── language ─────────────────────────────────────────────────────────────────
-let lang = store.get(STORE_LANG) || ((navigator.language || '').startsWith('mk') ? 'mk' : 'en');
+let lang = store.get(STORE_LANG) || ('mk');
 function setLang(l) {
   lang = l;
   store.set(STORE_LANG, l);
@@ -211,9 +211,12 @@ function view(name, instant) {
   const kRight = [Math.sin(ka), Math.cos(ka)];  // left→right as seen from the front
   const views = {
     kitchen: k ? [[k.x + kFront[0] * 6 - kRight[0] * 2.5, 2.4, k.z + kFront[1] * 6 - kRight[1] * 2.5], [k.x, 1.3, k.z]] : [[0, 5, 0], [0, 0, 0]],
-    overview: [[hx + 55, 48, hz - 38], [hx - 8, 0, hz + 6]],
+    // close orbit view, in front of the house
+    overview: [[hx + south[0] * 24 - east[0] * 10, 9, hz + south[1] * 24 - east[1] * 10], [hx, 1, hz]],
+    far: [[hx + 55, 48, hz - 38], [hx - 8, 0, hz + 6]],
     top: [[0, 135, 0.01], [0, 0, 0]],
     entrance: gate ? [[gate.x + 2.5, 4.5, gate.z - 6], [hx, 1.5, hz]] : [[hx + 30, 4, hz - 30], [hx, 1.5, hz]],
+    start: [[hx + south[0] * 15 - east[0] * 6, 2.5, hz + south[1] * 15 - east[1] * 6], [hx, 1.8, hz]],
     terrace: [[hx + south[0] * 20 - east[0] * 9, 5, hz + south[1] * 20 - east[1] * 9], [hx - east[0] * 2, 1.5, hz - east[1] * 2]],
   };
   if (name === 'top') { setMode('orbit'); goTo(...views[name], instant); return; }
@@ -574,6 +577,8 @@ function frame() {
 resize();
 setLang(lang);
 applyVisibility();
-view('overview', true);
+view('start', true);
+setMode('walk');
+view('start', true);
 frame();
 window.__site = { scene, camera, controls, entries, view, walk, setMode }; // handy in the browser console
