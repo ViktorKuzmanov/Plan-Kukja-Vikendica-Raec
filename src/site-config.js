@@ -67,8 +67,8 @@ export const SITE = {
       type: 'garden', // vegetable garden west of the house (marked on the top view)
       name: { mk: 'Бавча', en: 'Vegetable garden' },
       status: 'built',
-      position: [-4.9, -0.5],
-      rotation: 17.5, // parallel to the house (house is 107.5 = 17.5 + 90)
+      position: [-6.9, -2.2],
+      rotation: 12.5,
       length: 22,
       width: 14,
       rows: 5,
