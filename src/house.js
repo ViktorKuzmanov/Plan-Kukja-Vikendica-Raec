@@ -119,8 +119,14 @@ export function buildHouse() {
   // living-room part that reaches 12.0 m)
   const foot = [[0, 0], [11, 0], [11, 12], [6, 12], [6, 9.5], [0, 9.5]];
   const footIn = [[T, T], [11 - T, T], [11 - T, 12 - T], [6 + T, 12 - T], [6 + T, 9.5 - T], [T, 9.5 - T]];
-  inner.add(prism(foot, 0, FLOOR, mat(C.plinth)));
-  inner.add(prism(foot, FLOOR, EAVE, mat(C.wall), [footIn]));
+  // Away from the terrace the ground sits close to floor level, so only a
+  // short plinth band shows above grade (see the site photos); the stucco
+  // wall continues down from there almost to the ground. At the terrace
+  // corner the ground drops away and the taller tiled deck (built below)
+  // reads as the real foundation instead.
+  const PLINTH_H = 0.3;
+  inner.add(prism(foot, 0, PLINTH_H, mat(C.plinth)));
+  inner.add(prism(foot, PLINTH_H, EAVE, mat(C.wall), [footIn]));
 
   // terrace 6.0 × 3.5 m with steps
   inner.add(prism([[0, 9.5], [6, 9.5], [6, 13], [0, 13]], 0, FLOOR, mat(C.tile)));
