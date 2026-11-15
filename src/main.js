@@ -94,7 +94,7 @@ scene.add(boundary);
 const trees = new THREE.Group();
 for (const [x, z, kind, r] of TREES) {
   if (kind === 'conifer') continue; // replaced by the full evergreen ring below
-  const t = buildFruitTree(r);
+  const t = kind === 'sapling' ? buildConifer(r) : buildFruitTree(r);
   t.position.set(x, 0, z);
   trees.add(t);
 }

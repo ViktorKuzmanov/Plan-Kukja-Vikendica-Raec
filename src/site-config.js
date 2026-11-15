@@ -97,16 +97,6 @@ export const SITE = {
       width: 4,
       deck: 1.5, // paved strip around the water
     },
-    {
-      id: 'parking',
-      type: 'parking',
-      name: { mk: 'Паркинг', en: 'Parking' },
-      status: 'planned',
-      position: [29.0, -24.5],
-      rotation: 17,
-      spots: 3, // each spot is 2.5 × 5 m
-    },
-
     // ── Examples of things you can add later (remove the // to switch on) ──
     // { id: 'road', type: 'area', name: { mk: 'Пат', en: 'Road' }, status: 'planned',
     //   position: [20, -27], rotation: 17, length: 30, width: 3.5, color: '#8d8d8d' },

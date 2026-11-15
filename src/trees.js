@@ -77,4 +77,19 @@ export const TREES = [
   [-30.3, -15.0, 'conifer', 0.6],
   [-28.3, -16.3, 'conifer', 0.6],
   [-26.3, -17.5, 'conifer', 0.6],
+
+// Young conifer saplings in two rows along the south-east boundary, inside
+// the grown fence hedge (from the photo and the marked area).
+  [54.6, -0.1, 'sapling', 0.46],
+  [49.6, -5.6, 'sapling', 0.6],
+  [46.8, -10.9, 'sapling', 0.85],
+  [44.3, -16.0, 'sapling', 0.72],
+  [41.5, -20.5, 'sapling', 0.73],
+  [39.0, -26.1, 'sapling', 0.48],
+  [50.3, -0.3, 'sapling', 0.95],
+  [47.0, -5.4, 'sapling', 0.85],
+  [42.4, -10.0, 'sapling', 0.5],
+  [39.8, -15.3, 'sapling', 0.49],
+  [37.7, -21.3, 'sapling', 0.8],
+  [31.9, -27.9, 'sapling', 0.55],
 ];
