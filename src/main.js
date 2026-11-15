@@ -34,14 +34,19 @@ const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 1200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI / 2 - 0.03;
-controls.minDistance = 4;
-controls.maxDistance = 260;
+controls.minDistance = 1.5;
+controls.maxDistance = 400;
+controls.zoomToCursor = true;   // zoom toward what you point at, not toward the centre
+controls.zoomSpeed = 1.2;
+controls.rotateSpeed = 0.7;
+controls.panSpeed = 1.2;
+const COARSE = matchMedia('(pointer: coarse)').matches;
 
 scene.add(new THREE.HemisphereLight(0xeaf3ff, 0xb5a585, 1.7));
 const sun = new THREE.DirectionalLight(0xfff2dd, 2.2);
 sun.position.set(55, 70, -35); // lights the sides you see from the entrance
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 250 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.05;
@@ -175,6 +180,7 @@ function setLang(l) {
       e.label.appendChild(s);
     }
   }
+  $('#help').textContent = TEXT[l][walk.on ? 'helpWalk' : 'helpOrbit'];
   refreshSelection();
 }
 document.querySelectorAll('#lang button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
@@ -210,7 +216,10 @@ function view(name, instant) {
     entrance: gate ? [[gate.x + 2.5, 4.5, gate.z - 6], [hx, 1.5, hz]] : [[hx + 30, 4, hz - 30], [hx, 1.5, hz]],
     terrace: [[hx + south[0] * 20 - east[0] * 9, 5, hz + south[1] * 20 - east[1] * 9], [hx - east[0] * 2, 1.5, hz - east[1] * 2]],
   };
-  goTo(...views[name], instant);
+  if (name === 'top') { setMode('orbit'); goTo(...views[name], instant); return; }
+  const [p, t] = views[name];
+  if (walk.on) walkTo(p[0], p[2], t, instant);
+  else goTo(p, t, instant);
 }
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => view(b.dataset.view)));
 
@@ -227,6 +236,8 @@ function applyVisibility() {
 for (const id of ['#t-planned', '#t-labels', '#t-boundary']) $(id).addEventListener('change', applyVisibility);
 $('#collapse').addEventListener('click', () => $('#panel').classList.toggle('closed'));
 if (innerWidth <= 640) $('#panel').classList.add('closed');
+// on a phone: tapping the 3D scene closes the menu
+canvas.addEventListener('pointerdown', () => { if (innerWidth <= 640) $('#panel').classList.add('closed'); });
 
 // ── edit layout: drag objects on the ground ──────────────────────────────────
 let editing = false;
@@ -270,7 +281,7 @@ $('#t-edit').addEventListener('change', (ev) => {
   refreshSelection();
 });
 canvas.addEventListener('pointerdown', (ev) => {
-  if (!editing || ev.button !== 0) return;
+  if (!editing || walk.on || ev.button !== 0) return;
   pointerRay(ev);
   const hit = ray.intersectObjects(entries.filter((e) => e.group.visible).map((e) => e.group), true)[0];
   selected = hit ? hit.object.userData.entry : null;
@@ -336,6 +347,177 @@ $('#reset').addEventListener('click', () => {
   refreshSelection();
 });
 
+
+// ── walk mode (like Street View): stand on the ground and look around ────────
+const EYE = 1.7;
+const walk = {
+  on: false, yaw: 0, pitch: 0, pos: new THREE.Vector3(),
+  keys: new Set(), joy: { x: 0, y: 0 }, glide: null, turn: null,
+  pointers: new Map(), pinch: 0, down: null,
+};
+camera.rotation.order = 'YXZ';
+const forwardDir = () => new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
+const clampPos = (p) => {
+  const r = Math.hypot(p.x, p.z), max = 280;
+  if (r > max) { p.x *= max / r; p.z *= max / r; }
+  p.y = EYE;
+};
+function applyWalkCamera() {
+  camera.position.copy(walk.pos);
+  camera.rotation.set(walk.pitch, walk.yaw, 0);
+}
+function lookAtAngles(from, to) {
+  const d = new THREE.Vector3().subVectors(to, from);
+  return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) };
+}
+function walkTo(x, z, target, instant) {
+  const p = new THREE.Vector3(x, EYE, z);
+  clampPos(p);
+  const a = lookAtAngles(p, new THREE.Vector3(...target));
+  const pitch = THREE.MathUtils.clamp(a.pitch, -0.35, 0.35);
+  if (instant) { walk.pos.copy(p); walk.yaw = a.yaw; walk.pitch = pitch; applyWalkCamera(); return; }
+  let dy = a.yaw - walk.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); // shortest turn
+  walk.glide = { p0: walk.pos.clone(), p1: p, k: 0, y0: walk.yaw, dy, pi0: walk.pitch, pi1: pitch };
+}
+function setMode(mode) {
+  const on = mode === 'walk';
+  if (on === walk.on) return;
+  fly = null;
+  if (on) {
+    // stand where the camera is (ground level), looking where it was looking
+    walk.pos.copy(camera.position);
+    clampPos(walk.pos);
+    const a = lookAtAngles(camera.position, controls.target);
+    walk.yaw = a.yaw;
+    walk.pitch = THREE.MathUtils.clamp(a.pitch, -0.35, 0.35);
+    camera.fov = 65;
+    controls.enabled = false;
+    walk.on = true;
+    applyWalkCamera();
+  } else {
+    walk.on = false;
+    walk.glide = null;
+    const f = forwardDir();
+    // step back and up a little so you see yourself in the scene again
+    camera.position.copy(walk.pos).addScaledVector(f, -6).setY(5);
+    controls.target.copy(walk.pos).addScaledVector(f, 14).setY(0.5);
+    camera.fov = 50;
+    controls.enabled = true;
+    controls.update();
+  }
+  camera.updateProjectionMatrix();
+  document.body.classList.toggle('walking', on);
+  document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+  $('#help').textContent = TEXT[lang][on ? 'helpWalk' : 'helpOrbit'];
+}
+document.querySelectorAll('#mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+// look around (drag), pinch = move, tap the ground = walk there
+canvas.addEventListener('pointerdown', (ev) => {
+  if (!walk.on) return;
+  canvas.setPointerCapture(ev.pointerId);
+  walk.pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  walk.down = walk.pointers.size === 1 ? { x: ev.clientX, y: ev.clientY, t: performance.now(), moved: 0 } : null;
+  if (walk.pointers.size === 2) walk.pinch = pinchDist();
+});
+const pinchDist = () => { const [a, b] = [...walk.pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+canvas.addEventListener('pointermove', (ev) => {
+  if (!walk.on || !walk.pointers.has(ev.pointerId)) return;
+  const p = walk.pointers.get(ev.pointerId);
+  const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+  p.x = ev.clientX; p.y = ev.clientY;
+  if (walk.pointers.size === 1) {
+    if (walk.down) walk.down.moved += Math.abs(dx) + Math.abs(dy);
+    const k = (camera.fov * Math.PI / 180) / innerHeight; // a drag moves the scene with your finger
+    walk.yaw += dx * k;
+    walk.pitch = THREE.MathUtils.clamp(walk.pitch + dy * k, -1.4, 1.4);
+    walk.glide = null;
+  } else if (walk.pointers.size === 2) {
+    const d = pinchDist();
+    walk.pos.addScaledVector(forwardDir(), (d - walk.pinch) * 0.06);
+    clampPos(walk.pos);
+    walk.pinch = d;
+    walk.glide = null;
+  }
+});
+function walkPointerEnd(ev) {
+  if (!walk.on || !walk.pointers.has(ev.pointerId)) return;
+  walk.pointers.delete(ev.pointerId);
+  const d = walk.down;
+  walk.down = null;
+  if (ev.type === 'pointerup' && d && d.moved < 8 && performance.now() - d.t < 350 && !editing) {
+    const g = groundPoint(ev); // tap the ground = glide there (like clicking in Street View)
+    if (g && g.distanceTo(walk.pos) < 80) {
+      const dir = new THREE.Vector3().subVectors(g, walk.pos).setY(0);
+      const stop = g.clone().addScaledVector(dir.normalize(), -0.5); // stop just short of the spot
+      walk.glide = { p0: walk.pos.clone(), p1: new THREE.Vector3(stop.x, EYE, stop.z), k: 0, y0: walk.yaw, dy: 0, pi0: walk.pitch, pi1: walk.pitch };
+      clampPos(walk.glide.p1);
+    }
+  }
+}
+canvas.addEventListener('pointerup', walkPointerEnd);
+canvas.addEventListener('pointercancel', walkPointerEnd);
+canvas.addEventListener('wheel', (ev) => {
+  if (!walk.on) return;
+  ev.preventDefault();
+  walk.pos.addScaledVector(forwardDir(), -ev.deltaY * 0.02);
+  clampPos(walk.pos);
+  walk.glide = null;
+}, { passive: false });
+
+// keyboard: WASD / arrows, Shift = run
+addEventListener('keydown', (ev) => { if (!ev.target.matches?.('input, textarea')) walk.keys.add(ev.code); });
+addEventListener('keyup', (ev) => walk.keys.delete(ev.code));
+addEventListener('blur', () => walk.keys.clear());
+
+// on-screen joystick (phones)
+{
+  const joy = $('#joy'), knob = $('#joy i');
+  let id = null;
+  const set = (ev) => {
+    const r = joy.getBoundingClientRect(), R = r.width / 2;
+    let x = (ev.clientX - r.left - R) / R, y = (ev.clientY - r.top - R) / R;
+    const m = Math.hypot(x, y);
+    if (m > 1) { x /= m; y /= m; }
+    walk.joy.x = x; walk.joy.y = y;
+    knob.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`;
+  };
+  joy.addEventListener('pointerdown', (ev) => { id = ev.pointerId; joy.setPointerCapture(id); set(ev); walk.glide = null; });
+  joy.addEventListener('pointermove', (ev) => { if (ev.pointerId === id) set(ev); });
+  const end = (ev) => { if (ev.pointerId !== id) return; id = null; walk.joy.x = walk.joy.y = 0; knob.style.transform = ''; };
+  joy.addEventListener('pointerup', end);
+  joy.addEventListener('pointercancel', end);
+}
+
+let lastT = performance.now();
+function updateWalk(dt) {
+  if (!walk.on) return;
+  const k = walk.keys;
+  let fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - walk.joy.y;
+  let side = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + walk.joy.x;
+  const turn = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);
+  walk.yaw += turn * 1.6 * dt;
+  if (fwd || side) {
+    walk.glide = null;
+    const speed = (k.has('ShiftLeft') || k.has('ShiftRight') ? 9 : 4) * dt;
+    const f = forwardDir();
+    const right = new THREE.Vector3(-f.z, 0, f.x); // 90° clockwise of forward
+    walk.pos.addScaledVector(f, THREE.MathUtils.clamp(fwd, -1, 1) * speed);
+    walk.pos.addScaledVector(right, THREE.MathUtils.clamp(side, -1, 1) * speed);
+    clampPos(walk.pos);
+  }
+  if (walk.glide) {
+    const g = walk.glide;
+    g.k = Math.min(1, g.k + dt / 0.7);
+    const t = g.k * g.k * (3 - 2 * g.k);
+    walk.pos.lerpVectors(g.p0, g.p1, t);
+    walk.yaw = g.y0 + g.dy * t;
+    walk.pitch = g.pi0 + (g.pi1 - g.pi0) * t;
+    if (g.k === 1) walk.glide = null;
+  }
+  applyWalkCamera();
+}
+
 // ── render loop ──────────────────────────────────────────────────────────────
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -373,14 +555,17 @@ function updateLabels() {
 }
 
 function frame() {
-  if (fly) {
+  const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  updateWalk(dt);
+  if (fly && !walk.on) {
     fly.k = Math.min(1, fly.k + 0.03);
     const t = fly.k * fly.k * (3 - 2 * fly.k);
     camera.position.lerpVectors(fly.p0, fly.p1, t);
     controls.target.lerpVectors(fly.t0, fly.t1, t);
     if (fly.k === 1) fly = null;
   }
-  controls.update();
+  if (!walk.on) controls.update();
   renderer.render(scene, camera);
   updateLabels();
   requestAnimationFrame(frame);
@@ -391,4 +576,4 @@ setLang(lang);
 applyVisibility();
 view('overview', true);
 frame();
-window.__site = { scene, camera, controls, entries, view }; // handy in the browser console
+window.__site = { scene, camera, controls, entries, view, walk, setMode }; // handy in the browser console

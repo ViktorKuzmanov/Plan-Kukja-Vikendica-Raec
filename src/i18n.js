@@ -21,7 +21,10 @@ export const TEXT = {
     localNote: 'Промените се чуваат само во овој прелистувач. За да ги видат сите, копирај го распоредот и внеси го во src/site-config.js.',
     built: 'Изградено',
     plannedTag: 'Планирано',
-    help: 'Влечи = ротирај · тркалце / два прста = зум · десен клик / два прста = поместување',
+    modeOrbit: '🔄 Одозгора',
+    modeWalk: '🚶 Прошетка',
+    helpOrbit: 'Влечи = ротирај · тркалце / штипни = зум кон прстот · десен клик / два прста = поместување',
+    helpWalk: 'Влечи = гледај наоколу · допри земја = оди таму · тркалце / штипни / WASD / џојстик = движење',
   },
   en: {
     views: 'View',
@@ -44,6 +47,9 @@ export const TEXT = {
     localNote: 'Changes are saved only in this browser. To make them visible to everyone, copy the layout into src/site-config.js.',
     built: 'Built',
     plannedTag: 'Planned',
-    help: 'Drag = rotate · wheel / pinch = zoom · right-drag / two fingers = move',
+    modeOrbit: '🔄 Orbit',
+    modeWalk: '🚶 Walk',
+    helpOrbit: 'Drag = rotate · wheel / pinch = zoom toward cursor · right-drag / two fingers = pan',
+    helpWalk: 'Drag = look around · tap the ground = walk there · wheel / pinch / WASD / joystick = move',
   },
 };

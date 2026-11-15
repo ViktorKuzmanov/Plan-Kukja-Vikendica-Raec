@@ -13,6 +13,12 @@
 <canvas id="scene"></canvas>
 <div id="labels"></div>
 
+<div id="mode" role="group">
+  <button data-mode="orbit" class="on" data-i18n="modeOrbit"></button>
+  <button data-mode="walk" data-i18n="modeWalk"></button>
+</div>
+<div id="joy" aria-hidden="true"><i></i></div>
+
 <aside id="panel">
   <header>
     <h1 id="title"></h1>
@@ -70,7 +76,7 @@
       <span><i class="dot built"></i><span data-i18n="built"></span></span>
       <span><i class="dot planned"></i><span data-i18n="plannedTag"></span></span>
     </section>
-    <p class="hint" data-i18n="help"></p>
+    <p class="hint" id="help"></p>
   </div>
 </aside>
 
