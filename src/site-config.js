@@ -103,8 +103,8 @@ export const SITE = {
       type: 'pool',
       name: { mk: 'Базен', en: 'Pool' },
       status: 'planned',
-      position: [31.2, -4.8],
-      rotation: 107.5,
+      position: [26.3, -2.1],
+      rotation: 17.5,
       length: 8,
       width: 4,
       deck: 1.5, // paved strip around the water
