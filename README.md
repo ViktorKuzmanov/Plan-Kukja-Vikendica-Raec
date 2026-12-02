@@ -55,6 +55,7 @@ Available types:
 | `garden` | vegetable garden: `length`, `width`, `rows`, `crops` (tomato, cucumber, bean, pepper, cabbage) |
 | `vineyard` | young vines: `length`, `width`, `rows`, `spacing` |
 | `gate` | `width`, `height` |
+| `flag` | waving Macedonian flag: `height` (pole), `length` (flag, height is half) |
 | `house`, `shed` | the existing buildings (edit `src/house.js` to change them) |
 
 `status: 'built'` or `'planned'` decides the label colour and whether the

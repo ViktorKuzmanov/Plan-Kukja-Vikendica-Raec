@@ -109,6 +109,16 @@ export const SITE = {
       width: 4,
       deck: 1.5, // paved strip around the water
     },
+    {
+      id: 'flag',
+      type: 'flag', // geometry and wind in src/flag.js
+      name: { mk: 'Знаме', en: 'Flag' },
+      status: 'planned',
+      position: [6.8, -1.0], // middle of the plot, beside the house
+      rotation: 90,          // direction the wind blows the flag
+      height: 12,            // pole, metres
+      length: 6,             // flag 6 × 3 m
+    },
     // ── Examples of things you can add later (remove the // to switch on) ──
     // { id: 'road', type: 'area', name: { mk: 'Пат', en: 'Road' }, status: 'planned',
     //   position: [20, -27], rotation: 17, length: 30, width: 3.5, color: '#8d8d8d' },

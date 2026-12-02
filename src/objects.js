@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { buildHouse, buildShed } from './house.js';
 import { buildSummerKitchen } from './kitchen.js';
+import { buildFlag } from './flag.js';
 
 const mat = (color, extra = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
@@ -174,6 +175,7 @@ export const BUILDERS = {
   area: buildArea,
   box: buildBox,
   tree: buildTree,
+  flag: buildFlag,
 };
 
 // ── Detailed trees (used for the trees traced from the drone photo) ──────────

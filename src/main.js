@@ -205,11 +205,13 @@ function view(name, instant) {
   const east = [Math.cos(a), -Math.sin(a)];
   const gate = byId('gate');
   const k = byId('kitchen');
+  const flag = byId('flag');
   // stand in front of the kitchen (its front faces -x of its own frame), a little to one side
   const ka = rad(k ? k.rot : 0);
   const kFront = [-Math.cos(ka), Math.sin(ka)]; // direction the open front faces
   const kRight = [Math.sin(ka), Math.cos(ka)];  // left→right as seen from the front
   const views = {
+    flag: flag ? [[flag.x + 15, 2, flag.z + 3], [flag.x, 7.5, flag.z - 3]] : [[0, 5, 0], [0, 0, 0]],
     kitchen: k ? [[k.x + kFront[0] * 6 - kRight[0] * 2.5, 2.4, k.z + kFront[1] * 6 - kRight[1] * 2.5], [k.x, 1.3, k.z]] : [[0, 5, 0], [0, 0, 0]],
     // close orbit view, in front of the house
     overview: [[hx + south[0] * 24 - east[0] * 10, 9, hz + south[1] * 24 - east[1] * 10], [hx, 1, hz]],
@@ -561,6 +563,7 @@ function frame() {
   const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   updateWalk(dt);
+  for (const e of entries) if (e.group.visible) e.group.userData.animate?.(now / 1000);
   if (fly && !walk.on) {
     fly.k = Math.min(1, fly.k + 0.03);
     const t = fly.k * fly.k * (3 - 2 * fly.k);
